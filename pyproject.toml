@@ -1,0 +1,13 @@
+[project]
+name = "any-video-converter"
+version = "0.1.0"
+description = "Python FFmpeg backend for video conversion, trimming, and segment splitting."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+video-converter = "video_converter.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
