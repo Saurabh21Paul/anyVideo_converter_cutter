@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -115,8 +116,8 @@ def build_split_segments(
 
 class VideoConverter:
     def __init__(self, ffmpeg_path: str = "ffmpeg", ffprobe_path: str = "ffprobe") -> None:
-        self.ffmpeg_path = ffmpeg_path
-        self.ffprobe_path = ffprobe_path
+        self.ffmpeg_path = self._resolve_tool(ffmpeg_path)
+        self.ffprobe_path = self._resolve_tool(ffprobe_path)
         self._ensure_tools()
 
     def convert(
@@ -253,6 +254,27 @@ class VideoConverter:
             raise VideoConverterError(
                 f"Missing required tool(s): {joined}. Install FFmpeg and make sure ffmpeg/ffprobe are on PATH."
             )
+
+    def _resolve_tool(self, tool: str) -> str:
+        discovered = shutil.which(tool)
+        if discovered is not None:
+            return discovered
+
+        executable = tool if tool.lower().endswith(".exe") else f"{tool}.exe"
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        search_roots = [
+            Path(local_app_data) / "Microsoft" / "WinGet" / "Packages" if local_app_data else None,
+            Path("C:/Program Files"),
+            Path("C:/Program Files (x86)"),
+        ]
+        for root in search_roots:
+            if root is None or not root.exists():
+                continue
+            matches = list(root.glob(f"**/bin/{executable}"))
+            if matches:
+                return str(matches[0])
+
+        return tool
 
     def _validate_source(self, source: str | Path) -> Path:
         source_path = Path(source).expanduser().resolve()
